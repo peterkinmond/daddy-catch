@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daddy, Catch!</title>
-<meta name="claude:search" content="A silly third-person throwing game in a chunky, candy-coloured toy world. You steer a blocky little kid around the kitchen floor, scoop up toys, socks, bananas and eggs, and throw them at Dad while yelling 'Daddy, catch!'. Dad is busy cooking, washing dishes, sweeping or carrying boxes, so slow lobs give him time to turn and catch while fastballs bonk him on the head or chest. A whimsical low-poly arcade game with a patience meter. When Dad's patience runs out he throws everything back and you dodge your way to your bedroom door.">
+<meta name="claude:search" content="A silly third-person throwing game in a chunky, candy-coloured toy world. You steer a blocky little kid around the kitchen floor, scoop up bricks, Lego, squishies, jackets, backpacks and the occasional stick of dynamite, and throw them at Dad while yelling 'Daddy, catch!'. Dad is busy cooking, washing dishes, sweeping or carrying boxes, so slow lobs give him time to turn and catch while fastballs bonk him on the head or chest. A whimsical low-poly arcade game with a patience meter. When Dad's patience runs out he throws everything back and you dodge your way to your bedroom door.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -150,18 +150,21 @@ function face(x0,x1,y0,y1,z,c,ow=0){const o=OUT;OUT=ow;poly([P2(x0,y0,z),P2(x1,y
 
 /* ---------- throwable things ---------- */
 const ITEMS={
-  ball:{name:'ball',s:.15,d(r){circ(0,0,r,'#ff4d6d');spot(0,0,r*.55,'#fff');spot(0,0,r*.32,'#ffd23f');spot(-r*.4,-r*.45,r*.16,'rgba(255,255,255,.7)')}},
-  banana:{name:'banana',s:.17,d(r){ctx.beginPath();ctx.arc(0,-r*.7,r*1.1,.45,Math.PI-.45);ctx.arc(0,-r*.95,r*.85,Math.PI-.5,.5,true);ctx.closePath();fin('#ffe14d');spot(-r*.95,-r*.3,r*.12,INK);spot(r*.95,-r*.3,r*.12,INK)}},
-  teddy:{name:'teddy bear',s:.2,d(r){circ(-r*.55,-r*.62,r*.26,'#d98a4e');circ(r*.55,-r*.62,r*.26,'#d98a4e');circ(0,r*.38,r*.58,'#e09a5c');circ(0,-r*.22,r*.5,'#e8a66a');ell(0,-r*.06,r*.22,r*.16,'#ffe0bd');spot(-r*.18,-r*.32,r*.07,INK);spot(r*.18,-r*.32,r*.07,INK);spot(0,-r*.12,r*.07,INK)}},
-  sock:{name:'sock',s:.17,d(r){ctx.save();ctx.rotate(-.2);rr(-r*.35,-r,r*.7,r*1.25,r*.2,'#fff');rr(-r*.35,r*.02,r*1.2,r*.62,r*.3,'#fff');for(let i=0;i<3;i++){ctx.fillStyle=['#7be3ff','#ff7eb6','#ffd23f'][i];ctx.fillRect(-r*.33,-r+r*.12+i*r*.3,r*.66,r*.15)}ctx.restore()}},
-  duck:{name:'rubber duck',s:.14,d(r){ell(0,r*.25,r,r*.65,'#ffe14d');circ(r*.35,-r*.4,r*.5,'#ffe14d');poly([[r*.78,-r*.45],[r*1.25,-r*.3],[r*.78,-r*.18]],'#ff8a3d');spot(r*.45,-r*.55,r*.1,INK)}},
-  egg:{name:'egg',s:.1,splat:'#ffd23f',d(r){ell(0,0,r*.8,r,'#fffaf0');spot(-r*.25,-r*.35,r*.2,'rgba(255,255,255,.95)')}},
-  shoe:{name:'shoe',s:.18,d(r){ctx.beginPath();ctx.moveTo(-r,r*.4);ctx.lineTo(-r*.9,-r*.5);ctx.lineTo(-r*.2,-r*.5);ctx.quadraticCurveTo(r*.2,0,r,r*.05);ctx.lineTo(r,r*.4);ctx.closePath();fin('#5d8bff');rr(-r,r*.3,r*2,r*.26,r*.1,'#fff');line(-r*.55,-r*.2,-r*.1,-r*.2,'#fff',r*.1)}},
-  pillow:{name:'pillow',s:.23,d(r){rr(-r,-r*.65,r*2,r*1.3,r*.45,'#c9a2ff');spot(-r*.5,-r*.2,r*.12,'#fff');spot(0,r*.15,r*.12,'#fff');spot(r*.5,-r*.2,r*.12,'#fff')}},
-  spoon:{name:'wooden spoon',s:.19,d(r){ctx.save();ctx.rotate(.7);rr(-r*.11,-r*.2,r*.22,r*1.3,r*.1,'#e6a45e');ell(0,-r*.58,r*.34,r*.46,'#e6a45e');ctx.restore()}},
-  balloon:{name:'water balloon',s:.15,splat:'#5ac8ff',d(r){ctx.beginPath();ctx.moveTo(0,r);ctx.bezierCurveTo(r*1.2,r*.4,r*.9,-r,0,-r);ctx.bezierCurveTo(-r*.9,-r,-r*1.2,r*.4,0,r);fin('#5ac8ff');spot(-r*.3,-r*.4,r*.18,'rgba(255,255,255,.75)')}},
-  car:{name:'toy car',s:.17,d(r){rr(-r*.5,-r*.62,r*1.1,r*.5,r*.2,'#ff8a3d');rr(-r,-r*.2,r*2,r*.55,r*.15,'#ff8a3d');rr(-r*.35,-r*.52,r*.33,r*.28,r*.05,'#bff0ff');rr(r*.08,-r*.52,r*.33,r*.28,r*.05,'#bff0ff');circ(-r*.55,r*.38,r*.24,INK);circ(r*.55,r*.38,r*.24,INK)}},
-  block:{name:'toy block',s:.15,d(r){rr(-r*.8,-r*.8,r*1.6,r*1.6,r*.15,'#4cd38a');ctx.fillStyle=INK;ctx.font=`${r*1.1}px "Lilita One",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('A',0,r*.08)}},
+  brick:{name:'brick',s:.17,d(r){rr(-r,-r*.5,r*2,r,r*.1,'#e0533f');spot(-r*.5,0,r*.17,'#a8362a');spot(0,0,r*.17,'#a8362a');spot(r*.5,0,r*.17,'#a8362a');ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(-r*.85,-r*.4,r*1.7,r*.12)}},
+  dynamite:{name:'stick of dynamite',s:.17,splat:'#3b2457',boom:true,lines:'dyn',d(r){const t=performance.now()/90;
+    ctx.beginPath();ctx.moveTo(0,-r*.85);ctx.quadraticCurveTo(r*.45,-r*1.2,r*.3,-r*1.45);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,r*.1);ctx.stroke();
+    rr(-r*.32,-r*.9,r*.64,r*1.8,r*.18,'#ff4d4d');ctx.fillStyle='#ffd23f';ctx.fillRect(-r*.3,-r*.35,r*.6,r*.2);ctx.fillRect(-r*.3,r*.25,r*.6,r*.2);
+    spot(r*.3,-r*1.45,r*(.2+.08*Math.sin(t)),'#ffd23f');spot(r*.3,-r*1.45,r*(.1+.04*Math.sin(t*1.7)),'#ff8a3d')}},
+  lego:{name:'Lego brick',s:.15,d(r){const c='#4c8dff';for(const x of[-.55,0,.55])rr(r*x-r*.22,-r*.68,r*.44,r*.3,r*.06,c);rr(-r,-r*.42,r*2,r*.95,r*.1,c);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(-r*.85,-r*.3,r*1.7,r*.1)}},
+  squishy:{name:'squishy',s:.16,d(r){const w=1+.06*Math.sin(performance.now()/160);ell(0,r*.08,r*w,r*.82/w,'#ffb3d1');spot(-r*.32,-r*.05,r*.09,INK);spot(r*.32,-r*.05,r*.09,INK);
+    ctx.beginPath();ctx.arc(0,r*.08,r*.16,.3,Math.PI-.3);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.5,r*.07);ctx.stroke();spot(-r*.55,r*.15,r*.12,'rgba(255,77,109,.45)');spot(r*.55,r*.15,r*.12,'rgba(255,77,109,.45)');spot(-r*.4,-r*.45,r*.14,'rgba(255,255,255,.7)')}},
+  jacket:{name:'jacket',s:.24,d(r){const c='#4cd38a';ctx.save();ctx.rotate(-.12);
+    poly([[-r*.45,-r*.75],[-r,-r*.35],[-r*.95,r*.55],[-r*.62,r*.6],[-r*.55,-r*.05],[-r*.45,r*.85],[r*.45,r*.85],[r*.55,-r*.05],[r*.62,r*.6],[r*.95,r*.55],[r,-r*.35],[r*.45,-r*.75]],c);
+    ell(0,-r*.72,r*.3,r*.15,'#2fae6a');line(0,-r*.6,0,r*.82,INK,Math.max(1.5,r*.06));for(const y of[-.2,.25])line(-r*.45,r*y,r*.45,r*y,'rgba(59,36,87,.35)',Math.max(1,r*.05));ctx.restore()}},
+  backpack:{name:'backpack',s:.2,d(r){const c='#c9a2ff';
+    ctx.beginPath();ctx.arc(0,-r*.72,r*.22,Math.PI,0);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,r*.1);ctx.stroke();
+    rr(-r*.72,-r*.75,r*1.44,r*1.6,r*.4,c);rr(-r*.48,r*.1,r*.96,r*.6,r*.18,'#b18cf0');line(-r*.3,r*.22,r*.3,r*.22,INK,Math.max(1.5,r*.06));
+    spot(r*.3,-r*.3,r*.12,'#ffd23f');spot(-r*.35,-r*.45,r*.1,'rgba(255,255,255,.55)')}},
 };
 const KEYS=Object.keys(ITEMS);
 function drawItem(type,x,y,r,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);const o=OUT;OUT=Math.max(1.5,r*.12);ITEMS[type].d(r);OUT=o;ctx.restore()}
@@ -178,12 +181,11 @@ const LINES={
   head:['OW! My head!','Right in the noggin!','Bonk. Buddy…','Ow ow ow!'],
   chest:['Oof!','Hey! Right in the chest!','Ugh, buddy!'],
   legs:['Ow, my shin!','Watch the knees!'],
-  miss:['Whoa! What was that?','Missed me!','Was that a sock?'],
+  miss:['Whoa! What was that?','Missed me!','Was that a jacket?'],
   ready:['Ready!','Whoa, okay!','Got it, got it…'],
   look:['Yeah, buddy?','What\'s up?','I\'m listening!'],
   spam:['I heard you!','Not now, buddy!','Yes. Daddy. What.'],
-  egg:['Was that an EGG?!','Eww, egg hands!'],
-  wet:['Aaah! Cold!','Water balloon?! Really?'],
+  dyn:['Was that DYNAMITE?!','Where did you even GET that?!','My eyebrows!'],
   box:['*CRASH* …okay, I\'m ready!','There goes the box. Ready!'],
 };
 let dproj=[],door=null,banner=null;
@@ -307,7 +309,7 @@ function resolve(p,t){
     p.gone=true;d.hold={type:p.type,until:t+1.2};d.hx=clamp(dx,-.5,.5);d.hy=clamp(p.y,.8,1.9);
     floatText('+'+pts+(S.combo>1?' combo x'+S.combo:''),'#2bb673');beep(660,.12,'sine',990,.18);setTimeout(()=>beep(990,.15,'sine',1320,.15),90);
     confetti(p);
-    if(it.splat){d.stains.push({x:d.hx*.5,y:1.15,c:it.splat});d.hold.type=null;S.giggles+=60;S.patience-=6;say(pick(p.type==='egg'?LINES.egg:LINES.wet));splash(p,it.splat)}
+    if(it.splat){d.stains.push({x:d.hx*.5,y:1.15,c:it.splat});d.hold.type=null;S.giggles+=60;S.patience-=6;say(pick(LINES[it.lines]||LINES.catch));splash(p,it.splat)}
     else say(pick(LINES.catch));
     note('Dad caught the '+it.name+'.');
   }else if(k==='miss'){
@@ -319,12 +321,13 @@ function resolve(p,t){
     floatText({head:'BONK! +80',chest:'THUD! +40',legs:'Shin! +25'}[k],'#ff4d6d');
     boom(k==='head'?220:140,.25);
     note({head:'Bonk! Right on Dad\'s head.',chest:'Thud. Hit Dad in the chest.',legs:'Got Dad in the shin.'}[k]);
-    if(it.splat){d.stains.push({x:clamp(dx,-.22,.22),y:clamp(p.y,.9,1.4),c:it.splat});S.giggles+=50;S.patience-=8;S.splats++;splash(p,it.splat);p.gone=true;setTimeout(()=>say(pick(p.type==='egg'?LINES.egg:LINES.wet)),700)}
+    if(it.splat){d.stains.push({x:clamp(dx,-.22,.22),y:clamp(p.y,.9,1.4),c:it.splat});S.giggles+=50;S.patience-=8;S.splats++;splash(p,it.splat);p.gone=true;setTimeout(()=>say(pick(LINES[it.lines]||LINES.catch)),700)}
     else{p.fall=true;p.vz=-1.1;p.vx=rand(-1.2,1.2);p.vy=1.6}
   }
   S.patience=Math.max(0,S.patience);
 }
-function splash(p,c){const[x,y,s]=P(p.x,p.y,p.z);for(let i=0;i<18;i++)fx.push({x,y,vx:rand(-1,1)*s*1.6,vy:rand(-1.6,.3)*s*1.6,life:.6,born:now(),c,r:rand(.03,.06)*s})}
+function splash(p,c){const[x,y,s]=P(p.x,p.y,p.z),b=ITEMS[p.type]&&ITEMS[p.type].boom;if(b){boom(70,.5);setTimeout(()=>boom(50,.4),60)}
+  for(let i=0;i<(b?34:18);i++)fx.push({x,y,vx:rand(-1,1)*s*(b?2.6:1.6),vy:rand(-1.8,.3)*s*(b?2.2:1.6),life:b?.8:.6,born:now(),c:b?pick(['#ffd23f','#ff8a3d','#ff4d4d','#fff','#8a7a99']):c,r:rand(.03,.06)*s*(b?1.6:1)})}
 function confetti(p){const[x,y,s]=P(p.x,p.y,p.z);for(let i=0;i<22;i++)fx.push({x,y,vx:rand(-1.4,1.4)*s,vy:rand(-2.4,-.6)*s,life:.9,born:now(),c:pick(['#ff4d6d','#ffd23f','#7be3ff','#4cd38a','#c9a2ff']),r:rand(.025,.045)*s,sq:1,rot:rand(0,6)})}
 
 /* ---------- Dad's turn: dodge and escape ---------- */
@@ -628,7 +631,7 @@ function end(kind){
   if(S.giggles>best){best=S.giggles;try{localStorage.setItem('daddyCatchBest',best)}catch(e){}}
   const T={time:['Dinner\'s ready!',S.heads>S.catches?'Dad has a headache, but the soup survived.':'Dad says you have a great arm. Wash your hands.'],
     caught:['Go to your room!','Dad won the throwing contest. Three hits and you were marched straight upstairs.'],
-    escaped:['You escaped!','You dodged '+S.dodged+(S.dodged===1?' flying thing':' flying things')+' and slammed your bedroom door. +300 giggles. Dad is picking socks out of the soup.']}[kind];
+    escaped:['You escaped!','You dodged '+S.dodged+(S.dodged===1?' flying thing':' flying things')+' and slammed your bedroom door. +300 giggles. Dad is picking Lego out of the soup.']}[kind];
   $('endTitle').textContent=T[0];$('endText').textContent=T[1];
   const res=[['Giggles',S.giggles],['Catches',S.catches],['Head bonks',S.heads],['Chest hits',S.chests],['Best catch streak',S.bestCombo],S.mode==='escape'?['Dodged',S.dodged]:['Boxes dropped',S.boxes]];
   $('endRes').innerHTML=res.map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
