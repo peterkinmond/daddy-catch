@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Daddy, Catch!</title>
-<meta name="claude:search" content="A silly third-person throwing game in a chunky, candy-coloured toy world. You steer a blocky little kid around the kitchen floor, scoop up bricks, Lego, squishies, jackets, backpacks and the occasional stick of dynamite, and throw them at Dad while yelling 'Daddy, catch!'. Dad is busy cooking, washing dishes, sweeping or carrying boxes, so slow lobs give him time to turn and catch while fastballs bonk him on the head or chest. A whimsical low-poly arcade game with a patience meter. When Dad's patience runs out he throws everything back and you dodge your way to your bedroom door.">
+<meta name="claude:search" content="A silly third-person throwing and pranking game in a chunky, candy-coloured toy world. You steer a blocky little kid around the kitchen floor, scoop up bricks, Lego, squishies, jackets, backpacks and the occasional stick of dynamite, and throw them at Dad while yelling 'Daddy, catch!'. Dad is busy cooking, washing dishes, sweeping or carrying boxes, so slow lobs give him time to turn and catch while fastballs bonk him on the head or chest. A whimsical low-poly arcade game with a patience meter. When Dad's patience runs out he turns into a red monster, throws everything back and you dodge your way to your bedroom door. Pick Mom instead to sneak up and prank her, outrun her when she chases you, and dodge Monster Mom's giant licorice whip when her patience runs out. A little sister toddles around too, lobbing toys at Dad or tattling to Mom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,7 @@ header p{margin:0;font-size:17px;font-weight:500}
 .bar{flex:1;height:16px;border:3px solid var(--line);border-radius:10px;overflow:hidden;background:light-dark(#fff,#1d0f30)}
 #patFill{height:100%;width:100%;background:#4cd38a;transition:width .25s,background .25s;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.3) 0 6px,transparent 6px 12px)}
 #dadStatus{flex-basis:100%}
-#stage{position:relative}
+#stage{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;aspect-ratio:16/10;max-height:76vh;touch-action:none;cursor:crosshair;outline:none;background:#ffb3d1}
 canvas:focus-visible{box-shadow:inset 0 0 0 5px var(--acc)}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(59,36,87,.45)}
@@ -51,6 +51,9 @@ section.how div{background:var(--card);border:4px solid var(--line);border-radiu
 section.how h3{margin:0 0 4px;font-size:22px}
 section.how p{margin:0;color:var(--muted)}
 kbd{font:600 14px Fredoka,system-ui;border:2px solid var(--line);border-bottom-width:4px;border-radius:7px;padding:0 6px;background:var(--card);color:var(--ink)}
+.pickrow{margin:10px 0 4px}.pickrow span{font-weight:600;margin-right:4px}
+.pick{font-size:18px;min-height:44px;padding:4px 18px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 #3b2457}
+.pick[aria-pressed=true]{background:#7be3ff;color:#3b2457}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:600px){canvas{aspect-ratio:4/5}#hud b{font-size:19px}}
 </style>
@@ -58,33 +61,48 @@ kbd{font:600 14px Fredoka,system-ui;border:2px solid var(--line);border-bottom-w
 <body>
 <header>
   <h1>Daddy, Catch!</h1>
-  <p>Dad is busy. You have toys. He is not always ready.</p>
+  <p id="tagline">Dad is busy. You have toys. He is not always ready.</p>
 </header>
 
 <main>
   <div class="box">
     <div id="hud">
       <div class="stat"><span>Giggles</span><b id="hGig">0</b></div>
-      <div class="stat"><span>Catches</span><b id="hCat">0</b></div>
-      <div class="stat"><span>Bonks</span><b id="hBonk">0</b></div>
+      <div class="stat"><span id="lab1">Catches</span><b id="hCat">0</b></div>
+      <div class="stat"><span id="lab2">Bonks</span><b id="hBonk">0</b></div>
       <div class="stat"><span>Time</span><b id="hTime">90</b></div>
-      <div id="pat"><span>Dad's patience</span><div class="bar"><div id="patFill"></div></div></div>
+      <div id="pat"><span id="patLab">Dad's patience</span><div class="bar"><div id="patFill"></div></div></div>
       <button class="ghost" id="sndBtn" aria-pressed="true">Sound on</button>
       <div id="dadStatus">Dad is stirring the soup.</div>
     </div>
     <div id="stage">
-      <canvas id="c" tabindex="0" aria-label="Kitchen game. W A S D walks, walking over a toy picks it up, arrow keys aim, hold Enter to wind up and release to throw, Space shouts Daddy."></canvas>
+      <canvas id="c" tabindex="0" aria-label="Kitchen game. Arrow keys walk. Walking over a toy picks it up. Aim with the mouse, hold Enter or the mouse button to wind up and release to throw. Space shouts Daddy, or pranks Mom in Mom mode."></canvas>
       <div class="ov" id="startOv">
         <div class="card">
           <h2>You're the kid.</h2>
+          <div class="row pickrow" role="group" aria-label="Who is in the kitchen?"><span>Who's in the kitchen?</span><button class="pick" data-p="dad" aria-pressed="true">Dad</button><button class="pick" data-p="mom" aria-pressed="false">Mom</button></div>
+          <div id="howDad">
           <p>Dad is cooking, cleaning and moving stuff around the kitchen. The floor is covered in very throwable things.</p>
           <ul>
-            <li><b>Walk over a toy</b> to scoop it up. Click or tap it, or use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>.</li>
-            <li><b>Aim at Dad</b>, hold to wind up, let go to yell "Daddy, catch!"</li>
+            <li><b>Walk with the arrow keys</b>. Walk over something to pick it up.</li>
+            <li><b>Aim at Dad</b> with the mouse, hold the mouse button (or <kbd>Enter</kbd>) to wind up, let go to yell "Daddy, catch!"</li>
             <li><b>Soft lobs from far away</b> give him time to turn around. <b>Fastballs up close</b> don't.</li>
             <li>Shout <b>"Daddy!"</b> first (<kbd>Space</kbd> or the button) and he'll look your way.</li>
+            <li>Your <b>little sister</b> toddles around too. She grabs toys and lobs them at Dad herself.</li>
           </ul>
-          <p>Bonks are hilarious, but each one drains Dad's patience. Run out and it's <b>Dad's turn</b>: he throws everything back, and you have to dodge your way to your bedroom door.</p>
+          <p>Bonks are hilarious, but each one drains Dad's patience. Run out and it's <b>Dad's turn</b>: he turns into a monster, throws everything back, and you have to dodge your way to your bedroom door.</p>
+          </div>
+          <div id="howMom" hidden>
+          <p>Mom is cooking, cleaning and carrying laundry. You have a pocket full of pranks.</p>
+          <ul>
+            <li><b>Walk with the arrow keys</b> and sneak up behind Mom while she's busy at the stove or sink.</li>
+            <li>Press <kbd>Space</kbd> (or the Prank button) to prank her: a BOO!, a plastic spider or a whoopee cushion.</li>
+            <li>Then <b>run</b>. Mom chases you, and if she catches you, you lose a heart. Three catches and you're grounded.</li>
+            <li>Pranks from behind are worth far more than pranks she sees coming.</li>
+            <li>Watch your <b>little sister</b>: if she sees you sneaking up on Mom, she runs over and tattles.</li>
+          </ul>
+          <p>Every prank drains Mom's patience. Run out and she turns into <b>Monster Mom</b> with a giant licorice whip: dodge the cracks and get to your room.</p>
+          </div>
           <div class="row"><button id="startBtn">Start throwing</button></div>
         </div>
       </div>
@@ -93,6 +111,7 @@ kbd{font:600 14px Fredoka,system-ui;border:2px solid var(--line);border-bottom-w
           <h2 id="endTitle">Dinner's ready!</h2>
           <p id="endText"></p>
           <div class="res" id="endRes"></div>
+          <div class="row pickrow" role="group" aria-label="Who is in the kitchen?"><span>Who's in the kitchen?</span><button class="pick" data-p="dad" aria-pressed="true">Dad</button><button class="pick" data-p="mom" aria-pressed="false">Mom</button></div>
           <div class="row"><button id="againBtn">Play again</button></div>
         </div>
       </div>
@@ -108,8 +127,10 @@ kbd{font:600 14px Fredoka,system-ui;border:2px solid var(--line);border-bottom-w
 <section class="how">
   <div><h3>Read Dad's back</h3><p>Facing the stove or sink means he's busy and slow to turn. Carrying a box? If he tries to catch, the box hits the floor.</p></div>
   <div><h3>Distance matters</h3><p>Throw from the back of the room and Dad gets more time. Run up close and wind up, and it gets there before he can turn around.</p></div>
-  <div><h3>Dad's turn</h3><p>When his patience hits zero, Dad starts throwing. Red circles show where things will land. Three hits and you're caught. Survive until your bedroom door opens, then run for it.</p></div>
-  <div><h3>Keyboard</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk, <kbd>←↑↓→</kbd> aim, hold <kbd>Enter</kbd> to wind up, release to throw, <kbd>Space</kbd> shout.</p></div>
+  <div><h3>Dad's turn</h3><p>When his patience hits zero, Dad turns into a red, black-eyed monster and starts throwing. Red circles show where things will land. Three hits and you're caught. Survive until your bedroom door opens, then run for it.</p></div>
+  <div><h3>Mom mode</h3><p>Pick Mom and it's a sneaking game: prank her from behind, then outrun her. Empty her patience and Monster Mom comes out swinging a giant licorice whip. Red stripes on the floor show where it will crack.</p></div>
+  <div><h3>Little sister</h3><p>She toddles around the kitchen in her pink dress and pigtails. With Dad she steals toys and lobs them at him. With Mom she's a tattletale. When a parent turns into a monster, she hides her eyes.</p></div>
+  <div><h3>Controls</h3><p><kbd>←↑↓→</kbd> walk. Dad: aim with the mouse, hold the mouse button or <kbd>Enter</kbd> to wind up, release to throw, <kbd>Space</kbd> shout. Mom: <kbd>Space</kbd> prank.</p></div>
 </section>
 
 <script>
@@ -188,24 +209,26 @@ const LINES={
   dyn:['Was that DYNAMITE?!','Where did you even GET that?!','My eyebrows!'],
   box:['*CRASH* …okay, I\'m ready!','There goes the box. Ready!'],
 };
-let dproj=[],door=null,banner=null;
-let dad,son,S,proj,rug,held,charging,charge,fx,texts,floorBits,aim,aimMoved,thrownAt,hover,best=0,sound=true,AC;
+let dproj=[],door=null,banner=null,whips=[],PARENT='dad';
+const isMom=()=>PARENT==='mom',NAME=()=>isMom()?'Mom':'Dad';
+let sis,prop=null,dad,son,S,proj,rug,held,charging,charge,fx,texts,floorBits,aim,aimMoved,thrownAt,hover,best=0,sound=true,AC;
 const keys={};
-function resetDad(){dad={x:-1.6,ti:0,task:TASKS[0],phase:'work',until:0,pose:'task',hurt:null,hold:null,say:null,primedUntil:0,lastShout:-9,boxDropped:false,dir:1,walking:false,wasReady:false,stains:[],hx:0,hy:1.25}}
-function resetWorld(){resetDad();dproj=[];door=null;banner=null;son={x:0,z:3.6,goal:null,walking:false,say:null,dir:0,vx:0,vz:0};camX=0;proj=[];rug=[];fx=[];texts=[];floorBits=[];held=null;charging=false;charge=0;thrownAt=-9;aimMoved=false;aim=[W/2,H*.4];for(let i=0;i<6;i++)addRug()}
+function resetDad(){dad={z:DZ,ms:'task',msUntil:0,x:-1.6,ti:0,task:TASKS[0],phase:'work',until:0,pose:'task',hurt:null,hold:null,say:null,primedUntil:0,lastShout:-9,boxDropped:false,dir:1,walking:false,wasReady:false,stains:[],hx:0,hy:1.25}}
+function resetWorld(){resetDad();resetSis();dproj=[];whips=[];door=null;banner=null;prop=null;son={x:0,z:3.6,goal:null,walking:false,say:null,dir:0,vx:0,vz:0};camX=0;proj=[];rug=[];fx=[];texts=[];floorBits=[];held=null;charging=false;charge=0;thrownAt=-9;aimMoved=false;aim=[W/2,H*.4];if(!isMom())for(let i=0;i<6;i++)addRug()}
 function sonBounds(z){const m=Math.min(3,(W/2-30)*z/F-.3);return[-m,m]}
 function addRug(){for(let n=0;n<40;n++){const z=rand(3.2,4.7),[a,b]=sonBounds(z),it={type:pick(KEYS),x:rand(a+.2,b-.2),z,rot:rand(-.6,.6),ph:rand(0,6)};
   if(rug.every(o=>Math.hypot(o.x-it.x,o.z-it.z)>.65)&&(!son||Math.hypot(son.x-it.x,son.z-it.z)>1)){rug.push(it);return}}}
 function now(){return performance.now()/1000}
 
-function say(t,dur=1.7){dad.say={t,until:now()+dur};speak(t,.7,false)}
+function say(t,dur=1.7){dad.say={t,until:now()+dur};speak(t,isMom()?1.3:.7,false)}
 function note(t){$('live').textContent=t}
-function floatText(t,c){const[x,y]=P(dad.x,2.3,DZ);texts.push({t,x,y,born:now(),c})}
+function floatText(t,c){const[x,y]=P(dad.x,2.3,dad.z);texts.push({t,x,y,born:now(),c})}
 
 function nextTask(){let i;do i=Math.random()*TASKS.length|0;while(i===dad.ti);dad.ti=i;dad.task=TASKS[i];dad.phase='walk';dad.boxDropped=false}
 
 function updDad(t,dt){
   if(S.mode==='escape'){escDad(t,dt);return}
+  if(isMom()){updMom(t,dt);return}
   const d=dad;
   const ready=proj.some(p=>!p.res&&t>=p.readyAt);
   if(ready&&!d.wasReady){
@@ -234,7 +257,8 @@ function updDad(t,dt){
 }
 function dadLabel(){
   const d=dad;
-  if(S.mode==='escape')return door?'Dad is throwing everything. Your bedroom door is open!':'Dad is throwing everything back!';
+  if(isMom())return momLabel();
+  if(S.mode==='escape')return door?'Monster Dad is throwing everything. Your bedroom door is open!':'Dad turned into a monster and is throwing everything back!';
   if(d.pose==='hurt')return d.hurt.kind==='head'?'Dad is rubbing his head.':'Dad is saying "ow" a lot.';
   if(d.pose==='hold')return d.hold.type?'Dad is holding your '+ITEMS[d.hold.type].name+'.':'Dad is wiping his hands.';
   if(d.pose==='ready')return 'Dad turned around. Hands up!';
@@ -252,6 +276,148 @@ function reactTime(){
   return d.task.react;
 }
 
+/* ---------- Mom: pranks and chases ---------- */
+const MOML={
+  chase:["Come HERE, you!","I'm gonna get you!","Get back here!","You little prankster!"],
+  giveup:["Hmph. Next time…","Too fast… for now.","I'll get you later!"],
+  gotcha:["GOTCHA!","Caught you!","Ha! Got you!"],
+  face:["Nice try, sweetie.","I saw that coming.","Really? Right in front of me?"],
+};
+const PRANKS=[
+  {kind:'boo',kid:'BOO!',mom:["AAAH!","Don't DO that!","My heart!"]},
+  {kind:'spider',kid:'Look, a spider!',mom:["EEEK! A SPIDER!","Get it AWAY!","Is that… plastic?!"]},
+  {kind:'whoopee',kid:'*pfffbbbt*',mom:["Was that a whoopee cushion?!","Very funny!","Excuse YOU!"]},
+];
+function momTaskLabel(t){return t.key==='box'?'carrying a laundry basket':t.label}
+function momLabel(){
+  const d=dad;
+  if(S.mode==='escape')return door?'Monster Mom is cracking the licorice whip. Your bedroom door is open!':'Mom turned into a monster with a giant licorice whip!';
+  if(d.ms==='alert')return 'Mom is looking around. Your sister tattled!';
+  if(d.ms==='startle')return 'Mom jumped out of her skin!';
+  if(d.ms==='chase')return 'Mom is chasing you. Run!';
+  if(d.ms==='return')return 'Mom is heading back to work.';
+  if(d.phase==='walk')return 'Mom is walking across the kitchen.';
+  return 'Mom is '+momTaskLabel(d.task)+'.';
+}
+function momBusy(){const d=dad;return d.ms==='task'&&d.phase==='work'&&(d.task.key==='cook'||d.task.key==='dishes')}
+function inPrankRange(){return Math.abs(son.x-dad.x)<.8&&dad.z-son.z<1.05}
+function updMom(t,dt){
+  const d=dad;d.walking=false;
+  if(d.ms==='alert'){d.pose='look';if(t>d.msUntil)d.ms='task';return}
+  if(d.ms==='startle'){d.pose='startle';if(t>d.msUntil){d.ms='chase';d.msUntil=t+3.2;say(pick(MOML.chase),1.3)}return}
+  if(d.ms==='chase'){
+    d.pose='chase';const dx=son.x-d.x,dz=son.z-d.z,dist=Math.hypot(dx,dz);
+    if(dist>.05){d.x+=dx/dist*Math.min(dist,1.75*dt);d.z+=dz/dist*Math.min(dist,1.75*dt);d.walking=true}
+    d.z=clamp(d.z,3.2,DZ);
+    if(S.on&&dist<.5&&t>S.momInv){
+      S.hearts--;S.caughtN++;S.momInv=t+1.5;son.say={t:'Aaah!',until:t+1};speak('Aaah!',1.9,true);say(pick(MOML.gotcha),1.4);boom(160,.25);
+      note('Mom caught you! '+S.hearts+(S.hearts===1?' heart':' hearts')+' left.');d.ms='return';d.phase='walk';
+      if(S.hearts<=0){end('grounded');return}
+    }
+    if(t>d.msUntil){d.ms='return';d.phase='walk';say(pick(MOML.giveup),1.3)}
+    return}
+  d.pose='task';
+  if(d.ms==='return'){const dx=d.task.x-d.x,dz=DZ-d.z,dist=Math.hypot(dx,dz);
+    if(dz<.03){d.ms='task';d.z=DZ}else{d.x+=dx/dist*Math.min(dist,1.3*dt);d.z+=dz/dist*Math.min(dist,1.3*dt);d.walking=true}return}
+  if(d.phase==='walk'){
+    const dx=d.task.x-d.x;
+    if(Math.abs(dx)<.03){d.phase='work';d.until=t+rand(6,9.5);d.dir=Math.random()<.5?1:-1}
+    else{d.x+=Math.sign(dx)*Math.min(Math.abs(dx),1.3*dt);d.walking=true}
+  }else{
+    if(d.task.roam){const goal=d.task.x+d.dir*d.task.roam,dx=goal-d.x;if(Math.abs(dx)<.03)d.dir*=-1;else{d.x+=Math.sign(dx)*Math.min(Math.abs(dx),d.task.speed*dt);d.walking=true}}
+    if(t>d.until)nextTask();
+  }
+}
+function prank(){
+  const t=now(),d=dad;
+  if(d.ms!=='task'&&d.ms!=='alert'){son.say={t:'Uh oh…',until:t+.8};return}
+  if(!inPrankRange()){son.say={t:'Too far away!',until:t+.9};note('Sneak closer to Mom to prank her.');return}
+  const sneak=momBusy(),pr=pick(PRANKS);
+  S.pranks++;son.say={t:pr.kid,until:t+1.1};speak(pr.kid.replace(/\*/g,''),1.9,true);
+  if(sneak){S.sneaky++;S.giggles+=120;S.patience-=25;floatText('SNEAK PRANK! +120','#ff4d6d');say(pick(pr.mom),1.5)}
+  else{S.giggles+=40;S.patience-=10;floatText('+40','#ff8a3d');say(pick(Math.random()<.5?MOML.face:pr.mom),1.5)}
+  S.patience=Math.max(0,S.patience);
+  if(pr.kind==='whoopee'){beep(110,.5,'sawtooth',55,.25)}else if(pr.kind==='boo'){beep(220,.2,'square',440,.2)}else beep(900,.1,'square',1400,.12);
+  prop={kind:pr.kind,x:clamp(son.x+(d.x-son.x)*.6,-3,3),z:Math.min(DZ-.35,son.z+.5),born:t,until:t+1.6};
+  d.ms='startle';d.msUntil=t+.7;d.phase='walk';
+  note((sneak?'Sneak prank! ':'Prank! ')+'Now run, Mom is coming.');
+}
+function drawProp(t){
+  if(!prop||t>prop.until)return;const a=t-prop.born,{x,z}=prop;
+  if(prop.kind==='spider'){const p=P(x+Math.sin(a*9)*.05,.06,z),r=p[2]*.1;for(let i=0;i<4;i++)for(const sd of[-1,1]){const ang=(i-1.5)*.45,w=Math.sin(a*30+i)*.15;line(p[0],p[1],p[0]+sd*Math.cos(ang+w)*r*2.1,p[1]+Math.sin(ang)*r*1.4+r*.5,'#1a0e24',Math.max(2,r*.25))}OUT=2;circ(p[0],p[1],r,'#1a0e24');circ(p[0],p[1]-r*.9,r*.6,'#1a0e24');OUT=0;spot(p[0]-r*.25,p[1]-r*1,r*.15,'#fff');spot(p[0]+r*.25,p[1]-r*1,r*.15,'#fff')}
+  else if(prop.kind==='whoopee'){const p=P(x,.05,z),r=p[2]*.2,sq=Math.max(.35,1-a*1.5);OUT=3;ell(p[0],p[1]-r*sq*.5,r,r*.55*sq,'#ff7eb6');OUT=0;rr(p[0]+r*.8,p[1]-r*.25,r*.45,r*.3,r*.1,'#ff7eb6')}
+}
+
+/* ---------- little sister ---------- */
+function resetSis(){sis={x:-.9,z:3.4,goal:null,walking:false,say:null,carry:null,next:now()+rand(4,7),phase:'wander',hide:false,thrownAt:-9}}
+function sisSay(t,txt,dur=1.4){sis.say={t:txt,until:t+dur};speak(txt,2,false)}
+function updSis(t,dt){
+  const s=sis;s.walking=false;
+  if(S.mode==='escape'){if(!s.hide){s.hide=true;s.carry=null;s.phase='hide';s.goal={x:son.x>0?-1.4:1.4,z:3.2};sisSay(t,'Uh oh!')}}
+  else if(S.on&&!isMom()){
+    if(s.phase==='wander'&&t>s.next&&rug.length){const it=rug[Math.random()*rug.length|0];s.goal={x:it.x,z:it.z,it};s.phase='fetch'}
+    if(s.phase==='fetch'){
+      if(!rug.includes(s.goal.it)){s.phase='wander';s.goal=null;s.next=t+2}
+      else if(Math.hypot(s.x-s.goal.x,s.z-s.goal.z)<.3){const it=s.goal.it;s.carry=it.type;rug.splice(rug.indexOf(it),1);setTimeout(()=>S.on&&addRug(),2500);s.goal=null;s.phase='aim';s.next=t+1.2;sisSay(t,'Mine!',.9)}}
+    if(s.phase==='aim'&&t>s.next){sisThrow(t);s.phase='wander';s.next=t+rand(7,12)}
+  }else if(S.on&&isMom()){
+    if(s.phase==='wander'&&t>s.next){
+      if(dad.ms==='task'&&Math.hypot(son.x-dad.x,son.z-dad.z)<2.2){s.phase='tattle';s.goal={x:dad.x+(son.x<dad.x?.6:-.6),z:DZ-.6}}
+      else s.next=t+rand(2,4)}
+    if(s.phase==='tattle'&&Math.hypot(s.x-s.goal.x,s.z-s.goal.z)<.12){
+      sisSay(t,"Mommy! He's sneaking!",1.8);
+      if(dad.ms==='task'){dad.ms='alert';dad.msUntil=t+2.4;setTimeout(()=>say('Oh, is he now?',1.6),500);note('Your sister tattled. Mom is looking around.')}
+      s.phase='wander';s.goal=null;s.next=t+rand(12,18)}
+  }
+  if(!s.goal&&s.phase==='wander'&&Math.random()<dt*.5){const z=rand(3.2,isMom()?5.4:4.7),[a,b]=sonBounds(z);s.goal={x:rand(a+.2,b-.2),z}}
+  if(s.goal){const dx=s.goal.x-s.x,dz=s.goal.z-s.z,d=Math.hypot(dx,dz),sp=s.phase==='tattle'?1.6:1.1;
+    if(d>.03){s.x+=dx/d*Math.min(d,sp*dt);s.z+=dz/d*Math.min(d,sp*dt);s.walking=true}else if(s.phase==='wander')s.goal=null}
+}
+function sisThrow(t){
+  const s=sis,x0=s.x+.12,y0=.75,z0=s.z,tx=dad.x+rand(-.3,.3),ty=rand(1,1.5),vz=2.6,T=(DZ-z0)/vz,vy=(ty-y0)/T+.5*G*T;
+  proj.push({type:s.carry,sis:1,x:x0,y:y0,z:z0,x0,y0,z0,t0:t,vx:(tx-x0)/T,vy,vy0:vy,vz,rot:0,vr:rand(-6,6),readyAt:t+reactTime()+rand(-.08,.25),res:false,fall:false});
+  s.carry=null;s.thrownAt=t;sisSay(t,'Daddy, catch!',1.2);
+}
+function sisResolve(p,t){
+  const d=dad,dx=p.x-d.x,it=ITEMS[p.type],canCatch=t>=p.readyAt&&!(d.hurt&&t<d.hurt.until);
+  if(canCatch&&Math.abs(dx)<.65&&p.y>.5&&p.y<2.2){
+    p.gone=true;d.hold={type:it.splat?null:p.type,until:t+1.1};d.hx=clamp(dx,-.5,.5);d.hy=clamp(p.y,.8,1.9);
+    say(pick(['Thank you, sweetie!','Nice throw, little one!','Ooh, good one!']),1.5);confetti(p);if(it.splat){splash(p,it.splat);d.stains.push({x:d.hx*.5,y:1.15,c:it.splat})}
+    note('Dad caught your sister\'s '+it.name+'.');
+  }else if(Math.abs(dx)<.34&&p.y>0&&p.y<2.05){
+    d.hurt={kind:p.y>1.45?'head':'chest',until:t+.9};say(pick(['Ow! Not you too!','Hey! Who taught you that?']),1.5);S.patience=Math.max(0,S.patience-6);boom(150,.2);
+    if(it.splat){splash(p,it.splat);p.gone=true}else{p.fall=true;p.vz=-1.1;p.vx=rand(-1.2,1.2);p.vy=1.6}
+  }else say('Whoa, what was that?',1.2);
+}
+function drawSis(t){
+  const s=sis,x=s.x,z=s.z,b=s.walking?Math.abs(Math.sin(t*14))*.04:0,lw=s.walking?Math.sin(t*14)*.05:0,DR='#ff7eb6',HS='#c0602a';
+  const sh=P(x,0,z);spot(sh[0],sh[1]+2,sh[2]*.22,'rgba(59,36,87,.2)');
+  box(x-.11,x-.02,Math.max(0,lw),.3,z-.05,z+.05,SKIN);box(x+.02,x+.11,Math.max(0,-lw),.3,z-.05,z+.05,SKIN);
+  box(x-.13,x-.01,Math.max(0,lw),.06+Math.max(0,lw),z-.08,z+.07,'#ffd23f');box(x+.01,x+.13,Math.max(0,-lw),.06+Math.max(0,-lw),z-.08,z+.07,'#ffd23f');
+  box(x-.21,x+.21,.25+b,.62+b,z-.11,z+.11,DR);
+  for(const[dx,dy]of[[-.1,.35],[.08,.45],[-.02,.53],[.12,.32]]){const q=P(x+dx,dy+b,z-.115);spot(q[0],q[1],q[2]*.025,'#fff')}
+  const hb=.62+b,thr=t-s.thrownAt<.3;
+  box(x-.29,x-.19,hb+.06,hb+.26,z-.06,z+.06,HS);box(x+.19,x+.29,hb+.06,hb+.26,z-.06,z+.06,HS);
+  {const a=P(x-.25,hb+.27,z),c=P(x+.25,hb+.27,z);OUT=2;circ(a[0],a[1],a[2]*.04,'#7be3ff');circ(c[0],c[1],c[2]*.04,'#7be3ff');OUT=0}
+  box(x-.19,x+.19,hb,hb+.36,z-.17,z+.17,SKIN);
+  box(x-.2,x+.2,hb+.27,hb+.4,z-.18,z+.18,HS);
+  const Q=(dx,dy)=>P(x+dx,hb+dy,z-.18),L=Q(-.07,.18),Rr=Q(.07,.18),k=L[2];
+  spot(L[0],L[1],k*.022,INK);spot(Rr[0],Rr[1],k*.022,INK);
+  ctx.globalAlpha=.45;spot(L[0]-k*.02,L[1]+k*.07,k*.03,'#ff4d6d');spot(Rr[0]+k*.02,Rr[1]+k*.07,k*.03,'#ff4d6d');ctx.globalAlpha=1;
+  const M=Q(0,.08);
+  if(s.hide||s.phase==='tattle'){OUT=2;ell(M[0],M[1],k*.03,k*.035,'#7a1a2a');OUT=0}
+  else{ctx.beginPath();ctx.arc(M[0],M[1]-k*.02,k*.045,.3,Math.PI-.3);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1.5,k*.02);ctx.stroke()}
+  const SLs=P2(x-.2,.56+b,z),SRs=P2(x+.2,.56+b,z);
+  let hl,hr;
+  if(s.hide){hl=[x-.07,hb+.18,z-.24];hr=[x+.07,hb+.18,z-.24]}
+  else if(s.carry){hl=[x-.12,hb+.48,z-.05];hr=[x+.12,hb+.48,z-.05]}
+  else if(thr){hl=[x-.26,.4+b,z];hr=[x+.14,.8,z-.3]}
+  else if(s.phase==='tattle'){hl=[x-.26,.4+b,z];hr=[x+(dad.x>x?.32:-.32),.8,z-.05]}
+  else{const sw=s.walking?Math.sin(t*14)*.06:0;hl=[x-.26,.38+b+sw,z];hr=[x+.26,.38+b-sw,z]}
+  for(const[sh2,h]of[[SLs,hl],[SRs,hr]]){const q=P(...h);inkLine(sh2,[q[0],q[1]],DR,Math.max(3,q[2]*.08));OUT=2;circ(q[0],q[1],q[2]*.045,SKIN);OUT=0}
+  if(s.carry){const q=P(x,hb+.62,z-.05);drawItem(s.carry,q[0],q[1],ITEMS[s.carry].s*q[2]*.85,0)}
+}
+
 /* ---------- the kid ---------- */
 function handPos(t){
   const c=charging?charge:0,fl=t-thrownAt<.25;
@@ -261,13 +427,11 @@ function handPos(t){
 }
 function updSon(t,dt){
   const ox=son.x,oz=son.z;
-  let mx=(keys.d?1:0)-(keys.a?1:0),mz=(keys.w?1:0)-(keys.s?1:0);
-  if(mx||mz){son.goal=null}
-  else if(son.goal){const dx=son.goal.x-son.x,dz=son.goal.z-son.z,d=Math.hypot(dx,dz);if(d<.05)son.goal=null;else{mx=dx/d;mz=dz/d}}
+  let mx=(keys.right?1:0)-(keys.left?1:0),mz=(keys.up?1:0)-(keys.down?1:0);
   const sp=charging?1.1:2.5,len=Math.hypot(mx,mz)||1;
   son.walking=!!(mx||mz);
   if(son.walking){son.x+=mx/len*sp*dt;son.z+=mz/len*sp*dt;if(mx)son.dir=Math.sign(mx)}
-  son.z=clamp(son.z,3,4.7);const[a,b]=sonBounds(son.z);son.x=clamp(son.x,a,b);
+  son.z=clamp(son.z,3,isMom()&&S.mode==='play'?5.6:4.7);const[a,b]=sonBounds(son.z);son.x=clamp(son.x,a,b);
   if(!held&&S.on&&S.mode==='play')for(const it of rug)if(Math.hypot(it.x-son.x,it.z-son.z)<.42){grab(it);break}
   son.vx=dt?(son.x-ox)/dt:0;son.vz=dt?(son.z-oz)/dt:0;
   camX+=(son.x*.45-camX)*Math.min(1,dt*3);
@@ -276,7 +440,8 @@ function updSon(t,dt){
 /* ---------- actions ---------- */
 function shout(){
   if(!S.on)return;const t=now();
-  if(S.mode==='escape'){son.say={t:'Sorry, Daddy!',until:t+1};speak('Sorry, Daddy!',1.9,true);say(pick(['Too late!','Nope!','Sorry won\'t save you!']),1);return}
+  if(isMom()&&S.mode==='play'){prank();return}
+  if(S.mode==='escape'){const sr=isMom()?'Sorry, Mommy!':'Sorry, Daddy!';son.say={t:sr,until:t+1};speak(sr,1.9,true);say(pick(['Too late!','Nope!','Sorry won\'t save you!']),1);return}
   son.say={t:'Daddy!',until:t+1};speak('Daddy!',1.9,true);
   if(t-dad.lastShout<3.5){say(pick(LINES.spam));S.patience-=4;floatText('-patience','#ff4d6d')}
   else say(pick(LINES.look));
@@ -294,7 +459,8 @@ function throwIt(){
   beep(500,.18,'triangle',900,.12);
 }
 function resolve(p,t){
-  p.res=true;const d=dad,it=ITEMS[p.type],dx=p.x-d.x;
+  p.res=true;if(p.sis){sisResolve(p,t);return}
+  const d=dad,it=ITEMS[p.type],dx=p.x-d.x;
   const canCatch=t>=p.readyAt&&!(d.hurt&&t<d.hurt.until);
   let k;
   if(canCatch&&Math.abs(dx)<.65&&p.y>.5&&p.y<2.2)k='catch';
@@ -334,17 +500,18 @@ function confetti(p){const[x,y,s]=P(p.x,p.y,p.z);for(let i=0;i<22;i++)fx.push({x
 const ESC={mad:['THAT\'S IT!','Kiddo, CATCH!','How do YOU like it?','Incoming!','Think fast!','Your turn, buddy!'],hit:['Ow!','Hey!','Not fair!','Eek!'],miss:['Missed me!','Too slow, Daddy!','Nyah nyah!']};
 function startEscape(t){
   S.mode='escape';S.esc={t0:t,hearts:3,next:t+2.2,doorAt:t+10,invuln:0};
-  proj=[];dproj=[];door=null;held=null;charging=false;charge=0;son.goal=null;
+  proj=[];dproj=[];whips=[];prop=null;door=null;held=null;dad.z=DZ;dad.ms='task';charging=false;charge=0;son.goal=null;
   dad.hurt=null;dad.hold=null;dad.primedUntil=0;dad.lastThrow=t;dad.gap=2.2;dad.nextType=pick(KEYS);
-  banner={t:'DAD\'S TURN!',sub:'Dodge the red circles. Get to your room!',from:t,until:t+2.6};
-  say('THAT\'S IT! Your turn, kiddo!',2.2);boom(120,.45);
-  note('Dad\'s patience ran out and he is throwing things back. Dodge them, then run to your bedroom door.');
+  banner=isMom()?{t:'MONSTER MOM!',sub:'Dodge the licorice whip. Get to your room!',from:t,until:t+2.6}:{t:'MONSTER DAD!',sub:'Dodge the red circles. Get to your room!',from:t,until:t+2.6};
+  say(isMom()?'RAAAH! No more pranks!':'RAAAH! Your turn, kiddo!',2.2);boom(120,.45);setTimeout(()=>boom(60,.5),120);
+  {const[x,y,s]=P(dad.x,1.3,DZ);for(let i=0;i<40;i++)fx.push({x:x+rand(-.4,.4)*s,y:y+rand(-.8,.6)*s,vx:rand(-1,1)*s*.9,vy:rand(-1.4,-.2)*s,life:1.1,born:t,c:pick(['#8a7a99','#5a4a6a','#ff4d4d','#3b2457']),r:rand(.06,.13)*s,fl:1})}
+  note(isMom()?'Mom\'s patience ran out. Monster Mom is cracking a licorice whip. Dodge the red stripes, then run to your bedroom door.':'Dad\'s patience ran out and he is throwing things back. Dodge them, then run to your bedroom door.');
 }
 function escDad(t,dt){
   const d=dad,e=S.esc;d.pose='throw';d.walking=false;
   const gx=clamp(son.x*.7,-2.2,2.2),dx=gx-d.x;
   if(Math.abs(dx)>.05){d.x+=Math.sign(dx)*Math.min(Math.abs(dx),.9*dt);d.walking=true}
-  if(t>=e.next){const el=t-e.t0,gap=Math.max(.55,1.2-el*.03);e.next=t+gap;d.gap=gap;d.lastThrow=t;dadThrow(t,el)}
+  if(t>=e.next){const el=t-e.t0,gap=isMom()?Math.max(.75,1.3-el*.03):Math.max(.55,1.2-el*.03);e.next=t+gap;d.gap=gap;d.lastThrow=t;if(isMom())momWhip(t,el);else dadThrow(t,el)}
 }
 function dadThrow(t,el){
   const d=dad,T=Math.max(.72,1.2-el*.02)+rand(-.05,.1),lead=Math.random()<.55?.7:0;
@@ -355,8 +522,42 @@ function dadThrow(t,el){
   if(Math.random()<.45)say(pick(ESC.mad),1);
   beep(380,.15,'triangle',700,.1);
 }
+function momWhip(t,el){
+  const d=dad,x0=d.x+.4,z0=DZ-.4,warn=Math.max(.6,.95-el*.015),lead=Math.random()<.5?.5:0;
+  const tx=son.x+son.vx*warn*lead+rand(-.2,.2),tz=son.z+son.vz*warn*lead+rand(-.2,.2);
+  const dx=tx-x0,dz=tz-z0,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
+  let len=L+1.3;if(uz<0)len=Math.min(len,(z0-2.4)/-uz);
+  whips.push({x0,z0,x1:x0+ux*len,z1:z0+uz*len,ux,uz,t0:t,crack:t+warn,done:false});
+  if(Math.random()<.45)say(pick(["No more pranks!","Hold STILL!","Whip CRACK!","Come here, you!"]),1);
+  beep(300,.25,'sawtooth',900,.06);
+}
+function segDist(px,pz,w){const vx=w.x1-w.x0,vz=w.z1-w.z0,l2=vx*vx+vz*vz,u=clamp(((px-w.x0)*vx+(pz-w.z0)*vz)/l2,0,1);return Math.hypot(px-(w.x0+vx*u),pz-(w.z0+vz*u))}
+function updWhips(t){
+  const e=S.esc;
+  for(const w of whips){
+    if(!w.done&&t>=w.crack){w.done=true;beep(1600,.05,'square',400,.2);boom(140,.15);
+      if(t>e.invuln&&segDist(son.x,son.z,w)<.34){e.hearts--;e.invuln=t+1.2;son.say={t:pick(ESC.hit),until:t+1};speak(son.say.t,1.9,true);
+        note('Ouch! '+e.hearts+(e.hearts===1?' heart':' hearts')+' left.');if(e.hearts<=0){end('caught');return true}}
+      else{S.dodged++;if(Math.random()<.3)son.say={t:pick(['Missed me!','Too slow, Mommy!','Nyah nyah!']),until:t+.9}}}
+  }
+  whips=whips.filter(w=>t<w.crack+.4);
+}
+function drawWhips(t){
+  for(const w of whips){
+    const px=-w.uz*.28,pz=w.ux*.28;
+    if(t<w.crack){const k=clamp((t-w.t0)/(w.crack-w.t0),0,1);ctx.globalAlpha=.2+k*.45;
+      poly([P2(w.x0+px,0,w.z0+pz),P2(w.x1+px,0,w.z1+pz),P2(w.x1-px,0,w.z1-pz),P2(w.x0-px,0,w.z0-pz)],'#ff4d6d');ctx.globalAlpha=1;
+      const a=P2(w.x0,0,w.z0),b=P2(w.x1,0,w.z1);ctx.setLineDash([10,8]);line(a[0],a[1],b[0],b[1],'#fff',3);ctx.setLineDash([])}
+    else{const a=t-w.crack,k=Math.max(0,1-a/.4),pts=[];
+      for(let i=0;i<=24;i++){const u=i/24,wig=Math.sin(u*18-a*40)*.12*(1-u*.5)*k;pts.push(P2(w.x0+(w.x1-w.x0)*u+px/.28*wig,.25*(1-u)+.08,w.z0+(w.z1-w.z0)*u+pz/.28*wig))}
+      const s=P(w.x1,0,w.z1)[2],lw=Math.max(5,s*.07);ctx.globalAlpha=Math.min(1,k*2);
+      for(const[c,ww,dash]of[[INK,lw+5,null],['#d11f3a',lw,null],['#ff8095',lw*.35,[lw*.6,lw*.6]]]){ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=c;ctx.lineWidth=ww;ctx.lineCap='round';ctx.lineJoin='round';ctx.setLineDash(dash||[]);ctx.stroke()}
+      ctx.setLineDash([]);if(a<.25){const e=pts[pts.length-1];label('CRACK!',e[0],e[1]-20)}ctx.globalAlpha=1}
+  }
+}
 function updEscape(t,dt){
   const e=S.esc;
+  if(updWhips(t))return;
   for(const p of dproj){
     const u=Math.min(t-p.t0,p.T),k=u/p.T;p.x=p.x0+(p.tx-p.x0)*k;p.z=p.z0+(p.tz-p.z0)*k;p.y=Math.max(.12,p.y0+p.vy*u-.5*G*u*u);p.rot+=p.done?0:p.vr*dt;
     if(!p.done&&t-p.t0>=p.T){
@@ -371,6 +572,7 @@ function updEscape(t,dt){
     if(p.land&&t-p.land>.7)p.gone=true;
   }
   dproj=dproj.filter(p=>!p.gone);
+  if(!S.on)return;
   if(!door&&t>=e.doorAt){const m=sonBounds(4.4)[1]-.15;door={x:son.x>0?-m:m,z:4.4};banner={t:'Door\'s open!',sub:'Run to your room!',from:t,until:t+1.8};note('Your bedroom door is open. Run to it!');beep(520,.12);setTimeout(()=>beep(780,.18),120)}
   if(door&&Math.hypot(son.x-door.x,son.z-door.z)<.5){S.giggles+=300;end('escaped')}
 }
@@ -390,6 +592,7 @@ function drawDoor(t){
 }
 function heart(x,y,s,full){ctx.beginPath();ctx.moveTo(x,y+s*.3);ctx.bezierCurveTo(x,y,x-s*.5,y,x-s*.5,y+s*.3);ctx.bezierCurveTo(x-s*.5,y+s*.6,x,y+s*.75,x,y+s);ctx.bezierCurveTo(x,y+s*.75,x+s*.5,y+s*.6,x+s*.5,y+s*.3);ctx.bezierCurveTo(x+s*.5,y,x,y,x,y+s*.3);OUT=3;fin(full?'#ff4d6d':'#fff');OUT=0}
 function drawEscapeHud(t){
+  if(S.on&&isMom()&&S.mode==='play'){for(let i=0;i<3;i++)heart(26+i*34,52,26,i<S.hearts);if(inPrankRange()&&(dad.ms==='task'||dad.ms==='alert')){const p=P(son.x,1.75,son.z);label(momBusy()?'PRANK! (Space)':'She can see you…',p[0],p[1])}}
   if(S.mode!=='escape')return;
   for(let i=0;i<3;i++)heart(26+i*34,52,26,i<S.esc.hearts);
   if(banner&&t<banner.until){const a=Math.min(1,(banner.until-t)*3),pop=1+Math.max(0,.25-(t-banner.from))*1.6;ctx.globalAlpha=a;
@@ -456,10 +659,31 @@ function drawRoom(t){
 
 /* ---------- Dad, built of blocks ---------- */
 const SKIN='#ffcc99',HAIR='#7a4a2a',SHIRT='#ff8a3d',PANTS='#6c5ce7';
-function arm(sh,hd,col){const a=P2(...sh),b=P(...hd);inkLine(a,[b[0],b[1]],col,Math.max(4,b[2]*.14));OUT=2;circ(b[0],b[1],b[2]*.075,SKIN);OUT=0}
+const MON='#e0262f';let ARMSK=SKIN;
+function arm(sh,hd,col){const a=P2(...sh),b=P(...hd);inkLine(a,[b[0],b[1]],col,Math.max(4,b[2]*.14));OUT=2;circ(b[0],b[1],b[2]*.075,ARMSK);OUT=0}
+function momFace(Q,P3){
+  const L=Q(-.11,.3),R=Q(.11,.3),k=L[2],M=Q(0,.13),wide=P3==='startle';
+  for(const E of[L,R]){OUT=2;ell(E[0],E[1],k*(wide?.055:.04),k*(wide?.06:.045),'#fff');OUT=0;spot(E[0],E[1]+k*.005,k*(wide?.018:.025),INK);
+    for(const o of[-.035,0,.035])line(E[0]+k*o,E[1]-k*(wide?.06:.045),E[0]+k*o*1.6,E[1]-k*(wide?.085:.07),INK,Math.max(1.5,k*.014))}
+  if(P3==='chase'){line(L[0]-k*.07,L[1]-k*.1,L[0]+k*.05,L[1]-k*.07,INK,Math.max(2.5,k*.03));line(R[0]+k*.07,R[1]-k*.1,R[0]-k*.05,R[1]-k*.07,INK,Math.max(2.5,k*.03))}
+  ctx.globalAlpha=.45;spot(L[0]-k*.04,L[1]+k*.11,k*.045,'#ff7eb6');spot(R[0]+k*.04,R[1]+k*.11,k*.045,'#ff7eb6');ctx.globalAlpha=1;
+  if(wide){OUT=2;ell(M[0],M[1],k*.05,k*.065,'#7a1a2a');OUT=0}
+  else if(P3==='chase')line(M[0]-k*.07,M[1],M[0]+k*.07,M[1],'#e0336b',Math.max(2.5,k*.03));
+  else{ctx.beginPath();ctx.arc(M[0],M[1]-k*.03,k*.07,.35,Math.PI-.35);ctx.strokeStyle='#e0336b';ctx.lineWidth=Math.max(2.5,k*.03);ctx.stroke()}
+}
+function monsterFace(Q,X,hb,z){
+  for(const sd of[-1,1]){OUT=2;poly([P2(X+sd*.06,hb+.6,z-.12),P2(X+sd*.34,hb+.95,z-.12),P2(X+sd*.24,hb+.6,z-.12)],'#fff1d6');OUT=0}
+  const L=Q(-.11,.32),R=Q(.11,.32),k=L[2];
+  for(const E of[L,R]){OUT=2;ell(E[0],E[1],k*.08,k*.065,'#000');OUT=0;spot(E[0]+k*.025,E[1]-k*.02,k*.016,'#ff4d4d')}
+  line(L[0]-k*.11,L[1]-k*.14,L[0]+k*.08,L[1]-k*.06,'#000',Math.max(3,k*.045));line(R[0]+k*.11,R[1]-k*.14,R[0]-k*.08,R[1]-k*.06,'#000',Math.max(3,k*.045));
+  const M=Q(0,.13),w=k*.18,h=k*.08,top=u=>(1-u)*(1-u)*(-.6*h)+2*u*(1-u)*(.2*h)+u*u*(-.6*h);
+  ctx.beginPath();ctx.moveTo(M[0]-w,M[1]-h*.6);ctx.quadraticCurveTo(M[0],M[1]+h*1.7,M[0]+w,M[1]-h*.6);ctx.quadraticCurveTo(M[0],M[1]+h*.2,M[0]-w,M[1]-h*.6);ctx.closePath();OUT=2;fin('#1a0008');OUT=0;
+  ctx.fillStyle='#fff';for(let i=1;i<6;i++){const u=i/6,x=M[0]-w+2*w*u,y=M[1]+top(u);ctx.beginPath();ctx.moveTo(x-w*.13,y);ctx.lineTo(x+w*.13,y);ctx.lineTo(x,y+h*.55);ctx.closePath();ctx.fill()}
+}
 function drawDad(t){
-  const d=dad,z=DZ,P3=d.pose,jit=P3==='hurt'?Math.sin(t*40)*.025:0,X=d.x+jit;
-  const bob=d.walking?Math.abs(Math.sin(t*9))*.04:0,lw=d.walking?Math.sin(t*9)*.07:0;
+  const mon=S.mode==='escape',SK=mon?MON:SKIN,IM=isMom(),SHC=IM?'#2bb5a8':SHIRT,HC=mon?'#2b1030':IM?'#b8461f':HAIR;ARMSK=SK;
+  const d=dad,z=d.z,P3=d.pose,jit=P3==='hurt'?Math.sin(t*40)*.025:0,X=d.x+jit;
+  const bob=(d.walking?Math.abs(Math.sin(t*9))*.04:0)+(P3==='startle'?.14:0),lw=d.walking?Math.sin(t*9)*.07:0;
   const away=P3==='task'&&d.phase==='work'&&(d.task.key==='cook'||d.task.key==='dishes');
   const sh=P(X,0,z);spot(sh[0],sh[1]+2,sh[2]*.42,'rgba(59,36,87,.18)');
   // legs + shoes
@@ -468,7 +692,9 @@ function drawDad(t){
   // hands for each pose: [dx, y, dz]
   const swing=d.walking?Math.sin(t*9)*.12:0;let hs;
   let tk=0;
-  if(P3==='throw'){tk=clamp((t-(d.lastThrow||0))/(d.gap||1),0,1);hs=[[-.42,1.35,-.45],tk<.2?[.3,1.35,-.55]:[.5,1.55+tk*.55,.05]]}
+  if(P3==='startle')hs=[[-.42,2.05,-.2],[.42,2.05,-.2]];
+  else if(P3==='chase')hs=[[-.2,1.3,-.55],[.2,1.3,-.55]];
+  else if(P3==='throw'){tk=clamp((t-(d.lastThrow||0))/(d.gap||1),0,1);hs=[[-.42,1.35,-.45],tk<.2?[.3,1.35,-.55]:[.5,1.55+tk*.55,.05]]}
   else if(P3==='ready'||P3==='hold')hs=[[d.hx-.15,d.hy,-.42],[d.hx+.15,d.hy,-.42]];
   else if(P3==='hurt')hs=d.hurt.kind==='head'?[[-.24,1.95,-.25],[.24,1.95,-.25]]:d.hurt.kind==='chest'?[[-.12,1.15,-.3],[.14,1.2,-.3]]:[[-.18,.55,-.3],[.18,.55,-.3]];
   else if(P3==='look')hs=[[-.44,.88,0],[.5+Math.sin(t*12)*.06,1.8,-.1]];
@@ -477,20 +703,24 @@ function drawDad(t){
   else if(d.task.key==='sweep'&&d.phase==='work')hs=[[.02,1.3,-.3],[.12,1.0,-.35]];
   else hs=[[-.44,.85+swing,0],[.44,.85-swing,0]];
   const SL=[X-.36,1.38+bob,z],SR=[X+.36,1.38+bob,z],HL=[X+hs[0][0],hs[0][1],z+hs[0][2]],HR=[X+hs[1][0],hs[1][1],z+hs[1][2]];
-  if(away){arm(SL,HL,SHIRT);arm(SR,HR,SHIRT)}
+  if(away){arm(SL,HL,SHC);arm(SR,HR,SHC)}
   // torso
-  box(X-.34,X+.34,.76+bob,1.46+bob,z-.17,z+.17,SHIRT);
+  box(X-.34,X+.34,.76+bob,1.46+bob,z-.17,z+.17,SHC);
   const fz=z-.18;
   if(d.task.key==='cook'&&!away&&(d.phase==='work'||P3!=='task')){face(X-.22,X+.22,.82+bob,1.36+bob,fz,'#fff',2);const pk=P(X,1.05+bob,fz);spot(pk[0],pk[1],pk[2]*.05,'#ff4d6d')}
   if(away&&d.task.key==='cook'){const b=P(X,1.1+bob,fz);OUT=2;circ(b[0]-b[2]*.06,b[1],b[2]*.05,'#fff');circ(b[0]+b[2]*.06,b[1],b[2]*.05,'#fff');OUT=0}
   for(const st of d.stains){const p=P(X+st.x,st.y+bob,fz-.01);spot(p[0],p[1],p[2]*.08,st.c);spot(p[0]+p[2]*.07,p[1]+p[2]*.05,p[2]*.045,st.c);spot(p[0]-p[2]*.05,p[1]+p[2]*.07,p[2]*.035,st.c)}
   // big blocky head
   const hb=1.48+bob;
-  box(X-.31,X-.25,hb+.16,hb+.3,z-.05,z+.05,SKIN);box(X+.25,X+.31,hb+.16,hb+.3,z-.05,z+.05,SKIN);
-  box(X-.27,X+.27,hb,hb+.56,z-.25,z+.25,away?HAIR:SKIN);
+  if(mon){ctx.globalAlpha=.22+.08*Math.sin(t*6);const g=P(X,1.2,z);spot(g[0],g[1],g[2]*1.05,'#ff2a2a');ctx.globalAlpha=1}
+  box(X-.31,X-.25,hb+.16,hb+.3,z-.05,z+.05,SK);box(X+.25,X+.31,hb+.16,hb+.3,z-.05,z+.05,SK);
+  if(IM&&!away)box(X-.32,X+.32,hb-.3,hb+.58,z+.05,z+.32,HC);
+  box(X-.27,X+.27,hb,hb+.56,z-.25,z+.25,away?HC:SK);
   if(!away){
-    box(X-.29,X+.29,hb+.44,hb+.62,z-.27,z+.27,HAIR);
+    box(X-.29,X+.29,hb+.44,hb+.62,z-.27,z+.27,HC);
+    if(IM){box(X-.33,X-.24,hb-.22,hb+.5,z-.27,z+.05,HC);box(X+.24,X+.33,hb-.22,hb+.5,z-.27,z+.05,HC)}
     const Q=(dx,dy)=>P(X+dx,hb+dy,z-.26);
+    if(mon)monsterFace(Q,X,hb,z);else if(IM)momFace(Q,P3);else{
     // glasses + eyes
     const L=Q(-.11,.3),R=Q(.11,.3),k=L[2];
     ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,k*.025);ctx.strokeRect(L[0]-k*.075,L[1]-k*.06,k*.15,k*.12);ctx.strokeRect(R[0]-k*.075,R[1]-k*.06,k*.15,k*.12);line(L[0]+k*.075,L[1],R[0]-k*.075,R[1],INK,Math.max(2,k*.025));
@@ -501,13 +731,15 @@ function drawDad(t){
     if(P3==='throw'){line(L[0]-k*.09,L[1]-k*.13,L[0]+k*.06,L[1]-k*.08,INK,Math.max(2.5,k*.03));line(R[0]+k*.09,R[1]-k*.13,R[0]-k*.06,R[1]-k*.08,INK,Math.max(2.5,k*.03));ctx.globalAlpha=.55;spot(L[0]-k*.06,L[1]+k*.12,k*.05,'#ff4d6d');spot(R[0]+k*.06,R[1]+k*.12,k*.05,'#ff4d6d');ctx.globalAlpha=1;OUT=2;rr(M[0]-k*.08,M[1]-k*.035,k*.16,k*.06,k*.02,'#fff');OUT=0;line(M[0]-k*.08,M[1]-k*.005,M[0]+k*.08,M[1]-k*.005,INK,Math.max(1.5,k*.012))}
     else if(P3==='hurt'||P3==='ready'){OUT=2;ell(M[0],M[1],k*.05,k*.045,'#c0392b');OUT=0}
     else{ctx.beginPath();ctx.arc(M[0],M[1]-k*.03,k*.07,.35,Math.PI-.35);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(2,k*.025);ctx.stroke()}
-  }else box(X-.29,X+.29,hb+.44,hb+.6,z-.27,z+.27,HAIR);
+    }
+  }else{box(X-.29,X+.29,hb+.44,hb+.6,z-.27,z+.27,HC);if(IM)box(X-.31,X+.31,hb-.34,hb+.1,z-.29,z-.22,HC)}
   // props and front arms
   if(!away){
     if(d.task.key==='sweep'&&d.phase==='work'&&P3==='task'){inkLine(P2(X+.06,1.45,z-.3),P2(X-.3,.05,z-.45),'#e6a45e',Math.max(3,P(0,0,z)[2]*.05));box(X-.52,X-.1,0,.12,z-.55,z-.35,'#ffd23f')}
-    if(d.task.key==='box'&&d.phase==='work'&&!d.boxDropped&&P3==='task'){box(X-.4,X+.4,.85,1.45,z-.75,z-.25,'#e6a45e');face(X-.06,X+.06,1.1,1.45,z-.76,'#fff1a8')}
-    arm(SL,HL,SHIRT);arm(SR,HR,SHIRT);
-    if(P3==='throw'&&d.nextType&&tk>=.2){const h=P(...HR);drawItem(d.nextType,h[0],h[1]-h[2]*.1,ITEMS[d.nextType].s*h[2],t*3)}
+    if(d.task.key==='box'&&d.phase==='work'&&!d.boxDropped&&P3==='task'){if(IM){box(X-.42,X+.42,.85,1.35,z-.75,z-.25,'#ffd23f');box(X-.3,X+.1,1.35,1.45,z-.62,z-.35,'#7be3ff');box(X-.05,X+.3,1.35,1.42,z-.6,z-.4,'#ff7eb6')}else{box(X-.4,X+.4,.85,1.45,z-.75,z-.25,'#e6a45e');face(X-.06,X+.06,1.1,1.45,z-.76,'#fff1a8')}}
+    arm(SL,HL,SHC);arm(SR,HR,SHC);
+    if(IM&&P3==='throw'&&tk>=.2){const h=P(...HR),r=h[2]*.13;ctx.beginPath();ctx.arc(h[0],h[1]-r,r,0,7);ctx.strokeStyle=INK;ctx.lineWidth=Math.max(6,h[2]*.07);ctx.stroke();ctx.strokeStyle='#d11f3a';ctx.lineWidth=Math.max(3,h[2]*.045);ctx.stroke()}
+    if(!IM&&P3==='throw'&&d.nextType&&tk>=.2){const h=P(...HR);drawItem(d.nextType,h[0],h[1]-h[2]*.1,ITEMS[d.nextType].s*h[2],t*3)}
     if(P3==='throw')for(let i=0;i<2;i++){const ph=(t*1.4+i*.5)%1,s=P(X+(i?.22:-.22),hb+.7+ph*.4,z);ctx.globalAlpha=1-ph;spot(s[0],s[1],s[2]*(.05+ph*.06),'#fff');ctx.globalAlpha=1}
     if(P3==='hold'&&d.hold.type){const h=P(X+d.hx,d.hy+.05,z-.45);drawItem(d.hold.type,h[0],h[1],ITEMS[d.hold.type].s*h[2],0)}
   }
@@ -517,9 +749,12 @@ function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-M
 
 /* ---------- the kid, seen from behind ---------- */
 function drawSon(t){
-  const blink=S.mode==='escape'&&t<S.esc.invuln&&Math.floor(t*12)%2;if(blink)ctx.globalAlpha=.35;drawSon0(t);ctx.globalAlpha=1;
+  const blink=(S.mode==='escape'&&t<S.esc.invuln||isMom()&&S.mode==='play'&&t<S.momInv)&&Math.floor(t*12)%2;
+  const near=dad.z>son.z&&dad.z-son.z<1.4&&Math.abs(son.x-dad.x)<.7;
+  ctx.globalAlpha=blink?.35:near?.55:1;drawSon0(t);ctx.globalAlpha=1;
 }
 function drawSon0(t){
+  ARMSK=SKIN;
   const s=son,x=s.x,z=s.z,b=s.walking?Math.abs(Math.sin(t*12))*.05:0,lw=s.walking?Math.sin(t*12)*.06:0;
   const sq=t-thrownAt<.2?.06*(1-(t-thrownAt)/.2):0;
   const sh=P(x,0,z);spot(sh[0],sh[1]+2,sh[2]*.3,'rgba(59,36,87,.2)');
@@ -566,8 +801,9 @@ function drawAim(t){
 }
 function hint(){
   if(!S.on)return;let m='';
-  if(S.mode==='escape')m=door?'Run to your room!':'Dodge! Stay out of the red circles';
-  else if(!held&&!proj.some(p=>!p.res))m=W<500?'Tap a toy to go get it':'Walk over a toy to pick it up (click it or use WASD)';
+  if(S.mode==='escape')m=door?'Run to your room!':isMom()?'Dodge! Stay out of the red stripes':'Dodge! Stay out of the red circles';
+  else if(isMom())m=dad.ms==='chase'||dad.ms==='startle'?'Run! Mom is coming!':inPrankRange()?'':'Sneak up behind Mom while she\'s busy (arrow keys)';
+  else if(!held&&!proj.some(p=>!p.res))m='Walk over a toy to pick it up (arrow keys)';
   else if(held&&!charging)m='Aim at Dad. Hold to wind up, let go to throw';
   if(!m)return;ctx.font=`500 ${Math.max(13,H*.028)}px Fredoka,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
   const w=ctx.measureText(m).width+28;OUT=3;rr(W/2-w/2,10,w,32,16,'#fff7fb');OUT=0;ctx.fillStyle=INK;ctx.fillText(m,W/2,27);
@@ -578,7 +814,7 @@ let last=now(),hudT=0;
 function frame(){
   const t=now(),dt=Math.min(.05,t-last);last=t;
   if(S.on){if(S.mode==='play'){S.time-=dt;if(S.patience<=0)startEscape(t);else if(S.time<=0)end('time')}else updEscape(t,dt)}
-  updDad(t,dt);updSon(t,dt);
+  updDad(t,dt);updSon(t,dt);updSis(t,dt);
   if(charging)charge=Math.min(1,charge+dt/1.1);
   for(const p of proj){
     p.rot+=p.vr*dt;
@@ -591,21 +827,23 @@ function frame(){
   proj=proj.filter(p=>!p.gone);
   ctx.clearRect(0,0,W,H);
   drawRoom(t);
-  drawTargets(t);
+  drawTargets(t);drawWhips(t);
   // painter's order: far to near
-  const L=[{z:DZ,d:()=>drawDad(t)},{z:son.z,d:()=>drawSon(t)}];
+  const L=[{z:dad.z,d:()=>drawDad(t)},{z:son.z,d:()=>drawSon(t)},{z:sis.z,d:()=>drawSis(t)}];
   for(const b of floorBits)if(t-b.born<14)L.push({z:DZ+.05,d:()=>box(b.x-.4,b.x+.4,0,.5,DZ-.2,DZ+.4,'#e6a45e')});
   for(const it of rug)L.push({z:it.z,d:()=>{const[x,y,s]=P(it.x,.14+Math.sin(t*3+it.ph)*.03,it.z),r=ITEMS[it.type].s*s;spot(x,P(it.x,0,it.z)[1],r*.9,'rgba(59,36,87,.18)');drawItem(it.type,x,y,r,it.rot+Math.sin(t*2+it.ph)*.15);
     if(hover===it&&!held){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(x,y,r*1.5+6,0,7);ctx.stroke();ctx.setLineDash([])}}});
   for(const p of proj)L.push({z:p.z,d:()=>drawProj(p)});
   for(const p of dproj)L.push({z:p.z,d:()=>drawProj(p)});
   if(door)L.push({z:door.z+.06,d:()=>drawDoor(t)});
+  if(prop)L.push({z:prop.z,d:()=>drawProp(t)});
   L.sort((a,b)=>b.z-a.z).forEach(o=>o.d());
-  for(const f of fx){const a=t-f.born;if(a>f.life)continue;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=H*1.5*dt;ctx.globalAlpha=1-a/f.life;
+  for(const f of fx){const a=t-f.born;if(a>f.life)continue;f.x+=f.vx*dt;f.y+=f.vy*dt;if(!f.fl)f.vy+=H*1.5*dt;ctx.globalAlpha=1-a/f.life;
     if(f.sq){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot+a*8);ctx.fillStyle=f.c;ctx.fillRect(-f.r,-f.r*.6,f.r*2,f.r*1.2);ctx.restore()}else spot(f.x,f.y,f.r,f.c);ctx.globalAlpha=1}
   fx=fx.filter(f=>t-f.born<f.life);
-  if(dad.say&&t<dad.say.until){const[x,y]=P(dad.x,2.25,DZ);bubble(dad.say.t,x,y)}
+  if(dad.say&&t<dad.say.until){const[x,y]=P(dad.x,2.25,dad.z);bubble(dad.say.t,x,y)}
   if(son.say&&t<son.say.until){const[x,y]=P(son.x,1.65,son.z);bubble(son.say.t,x,y)}
+  if(sis.say&&t<sis.say.until){const[x,y]=P(sis.x,1.2,sis.z);bubble(sis.say.t,x,y)}
   for(const m of texts){const a=t-m.born;if(a>1.2)continue;ctx.globalAlpha=1-a/1.2;ctx.font=`${Math.max(20,H*.055)}px "Lilita One",Fredoka,sans-serif`;ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle=INK;ctx.lineJoin='round';const yy=m.y-a*50-H*.08;ctx.strokeText(m.t,m.x,yy);ctx.fillStyle=m.c;ctx.fillText(m.t,m.x,yy);ctx.globalAlpha=1}
   texts=texts.filter(m=>t-m.born<1.2);
   drawAim(t);hint();drawEscapeHud(t);
@@ -613,27 +851,30 @@ function frame(){
   requestAnimationFrame(frame);
 }
 function hud(){
-  $('hGig').textContent=S.giggles;$('hCat').textContent=S.catches;$('hBonk').textContent=S.heads+S.chests+S.legs;
+  $('hGig').textContent=S.giggles;$('hCat').textContent=isMom()?S.pranks:S.catches;$('hBonk').textContent=isMom()?S.sneaky:S.heads+S.chests+S.legs;
   $('hTime').textContent=Math.max(0,Math.ceil(S.time));$('hBest').textContent=best;
   const p=S.patience;$('patFill').style.width=p+'%';$('patFill').style.backgroundColor=p>60?'#4cd38a':p>30?'#ffb020':'#ff4d6d';
   const lbl=dadLabel();if($('dadStatus').textContent!==lbl)$('dadStatus').textContent=lbl;
 }
 
 /* ---------- game flow ---------- */
-function blankStats(){return{on:false,time:ROUND,giggles:0,catches:0,heads:0,chests:0,legs:0,misses:0,combo:0,bestCombo:0,patience:100,splats:0,boxes:0,mode:'play',dodged:0}}
+function blankStats(){return{on:false,time:ROUND,giggles:0,catches:0,heads:0,chests:0,legs:0,misses:0,combo:0,bestCombo:0,patience:100,splats:0,boxes:0,mode:'play',dodged:0,hearts:3,pranks:0,sneaky:0,caughtN:0,momInv:0}}
 function start(){
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
   resetWorld();S=blankStats();S.on=true;dad.until=now()+rand(5,8);
-  $('startOv').hidden=true;$('endOv').hidden=true;cv.focus();note('Game on. Dad is stirring the soup.');
+  $('startOv').hidden=true;$('endOv').hidden=true;cv.focus();note(isMom()?'Game on. Mom is stirring the soup. Sneak up and prank her.':'Game on. Dad is stirring the soup.');
 }
 function end(kind){
-  S.on=false;held=null;charging=false;dproj=[];for(const k in keys)keys[k]=false;
+  S.on=false;held=null;charging=false;dproj=[];whips=[];for(const k in keys)keys[k]=false;
   if(S.giggles>best){best=S.giggles;try{localStorage.setItem('daddyCatchBest',best)}catch(e){}}
-  const T={time:['Dinner\'s ready!',S.heads>S.catches?'Dad has a headache, but the soup survived.':'Dad says you have a great arm. Wash your hands.'],
+  const T=isMom()?{time:['Dinner\'s ready!',S.sneaky?'Mom never saw '+S.sneaky+(S.sneaky===1?' prank':' pranks')+' coming. Wash your hands.':'Mom saw every prank coming. Maybe sneakier next time.'],
+    grounded:['Grounded!','Mom caught you three times. Straight to your room, prankster.'],
+    caught:['Grounded!','Monster Mom\'s licorice whip got you three times. No dessert tonight.'],
+    escaped:['You escaped!','You dodged '+S.dodged+(S.dodged===1?' whip crack':' whip cracks')+' and slammed your bedroom door. +300 giggles. Mom is still hunting for that plastic spider.']}[kind]:{time:['Dinner\'s ready!',S.heads>S.catches?'Dad has a headache, but the soup survived.':'Dad says you have a great arm. Wash your hands.'],
     caught:['Go to your room!','Dad won the throwing contest. Three hits and you were marched straight upstairs.'],
     escaped:['You escaped!','You dodged '+S.dodged+(S.dodged===1?' flying thing':' flying things')+' and slammed your bedroom door. +300 giggles. Dad is picking Lego out of the soup.']}[kind];
   $('endTitle').textContent=T[0];$('endText').textContent=T[1];
-  const res=[['Giggles',S.giggles],['Catches',S.catches],['Head bonks',S.heads],['Chest hits',S.chests],['Best catch streak',S.bestCombo],S.mode==='escape'?['Dodged',S.dodged]:['Boxes dropped',S.boxes]];
+  const res=isMom()?[['Giggles',S.giggles],['Pranks',S.pranks],['Sneak pranks',S.sneaky],['Times caught',S.caughtN],['Dodged',S.dodged]]:[['Giggles',S.giggles],['Catches',S.catches],['Head bonks',S.heads],['Chest hits',S.chests],['Best catch streak',S.bestCombo],S.mode==='escape'?['Dodged',S.dodged]:['Boxes dropped',S.boxes]];
   $('endRes').innerHTML=res.map(([k,v])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
   $('endOv').hidden=false;$('againBtn').focus();speak(T[0],kind==='escaped'?1.9:.7,true);
   note(T[0]+' '+S.giggles+' giggles.');
@@ -646,25 +887,35 @@ function grab(it){if(!it)return;held=it.type;rug.splice(rug.indexOf(it),1);son.g
   if(!aimMoved){const d=P(dad.x,1.3,DZ);aim=[d[0],d[1]]}note('Picked up the '+ITEMS[held].name+'.')}
 cv.addEventListener('pointermove',e=>{const[x,y]=pos(e);if(held){aim=[x,y];aimMoved=true}else{hover=rugAt(x,y);cv.style.cursor=hover?'pointer':'crosshair'}});
 cv.addEventListener('pointerdown',e=>{if(!S.on)return;e.preventDefault();cv.focus();const[x,y]=pos(e);
-  if(held){aim=[x,y];aimMoved=true;charging=true;charge=0;cv.setPointerCapture?.(e.pointerId);return}
-  const it=rugAt(x,y);if(it){son.goal={x:it.x,z:it.z};return}
-  const f=toFloor(x,y);if(f)son.goal={x:f.x,z:clamp(f.z,3,4.7)};
+  if(held){aim=[x,y];aimMoved=true;charging=true;charge=0;cv.setPointerCapture?.(e.pointerId)}
 });
+for(const ev of['mousedown','contextmenu','dblclick','selectstart','dragstart'])cv.addEventListener(ev,e=>{e.preventDefault();if(ev==='mousedown')cv.focus()});
 cv.addEventListener('pointerup',()=>{if(charging)throwIt()});
 cv.addEventListener('pointercancel',()=>{charging=false;charge=0});
-const MOVE={w:'w',a:'a',s:'s',d:'d',W:'w',A:'a',S:'s',D:'d'};
+const MOVE={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};
 let entDown=false;
 addEventListener('keydown',e=>{
   if(!S.on||/BUTTON|INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const k=e.key,st=18;
   if(MOVE[k]){keys[MOVE[k]]=true;e.preventDefault()}
   else if(k===' '){e.preventDefault();if(!e.repeat)shout()}
-  else if(k.startsWith('Arrow')){e.preventDefault();aimMoved=true;if(k==='ArrowLeft')aim[0]-=st;if(k==='ArrowRight')aim[0]+=st;if(k==='ArrowUp')aim[1]-=st;if(k==='ArrowDown')aim[1]+=st;aim=[clamp(aim[0],0,W),clamp(aim[1],0,H)]}
   else if(k==='Enter'&&!e.repeat&&held){e.preventDefault();charging=true;charge=0;entDown=true}
 });
 addEventListener('keyup',e=>{if(MOVE[e.key])keys[MOVE[e.key]]=false;if(e.key==='Enter'&&entDown){entDown=false;if(charging)throwIt()}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 $('startBtn').onclick=start;$('againBtn').onclick=start;
+function setParent(p){
+  PARENT=p;try{localStorage.setItem('daddyCatchParent',p)}catch(e){}
+  document.querySelectorAll('.pick').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p));
+  const m=isMom();$('howDad').hidden=m;$('howMom').hidden=!m;
+  $('startBtn').textContent=m?'Start pranking':'Start throwing';
+  $('shoutBtn').textContent=m?'Prank Mom!':'Shout "Daddy!"';
+  $('lab1').textContent=m?'Pranks':'Catches';$('lab2').textContent=m?'Sneak pranks':'Bonks';
+  $('patLab').textContent=NAME()+"'s patience";
+  $('tagline').textContent=m?'Mom is busy. You have pranks. She is surprisingly fast.':'Dad is busy. You have toys. He is not always ready.';
+  if(!S||!S.on){resetWorld();dad.until=now()+6;if(S)hud()}
+}
+document.querySelectorAll('.pick').forEach(b=>b.onclick=()=>setParent(b.dataset.p));
 $('shoutBtn').onclick=()=>{try{AC&&AC.resume()}catch(e){}shout()};
 $('sndBtn').onclick=()=>{sound=!sound;$('sndBtn').textContent=sound?'Sound on':'Sound off';$('sndBtn').setAttribute('aria-pressed',sound);if(!sound)try{speechSynthesis.cancel()}catch(e){}};
 
@@ -672,7 +923,7 @@ $('sndBtn').onclick=()=>{sound=!sound;$('sndBtn').textContent=sound?'Sound on':'
 function boot(d){
   try{best=Math.max(best,+localStorage.getItem('daddyCatchBest')||0)}catch(e){}
   best=Math.max(best,d&&d.best|0);
-  size();S=blankStats();resetWorld();dad.until=now()+6;
+  size();S=blankStats();let sp='dad';try{sp=localStorage.getItem('daddyCatchParent')==='mom'?'mom':'dad'}catch(e){}setParent(sp);
   requestAnimationFrame(frame);
 }
 const hot=window.claude?.hot;
